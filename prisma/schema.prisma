@@ -1,0 +1,44 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Interview {
+  id           String     @id @default(cuid())
+  jobRole      String
+  mode         String     // "text" or "voice"
+  status       String     @default("in_progress") // "in_progress", "completed"
+  overallScore Float?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  questions    Question[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model Question {
+  id              String    @id @default(cuid())
+  interviewId     String
+  interview       Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  questionText    String    @db.Text
+  answerText      String?   @db.Text
+  answerAudioUrl  String?   // URL to audio file if voice mode
+  structureScore  Int?      // 0-10
+  relevanceScore  Int?      // 0-10
+  toneScore       Int?      // 0-10
+  overallScore    Float?    // Average of the three scores
+  feedback        String?   @db.Text // JSON with improvement suggestions
+  order           Int       // Question order in interview (1-5)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([interviewId])
+  @@index([order])
+}
