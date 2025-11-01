@@ -36,9 +36,35 @@ export default function VoiceRecorder({
   }, [audioUrl]);
 
   const startRecording = async () => {
+    // Check browser support
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setError(
+        'Your browser does not support audio recording. Please use a modern browser like Chrome, Firefox, or Edge.'
+      );
+      return;
+    }
+
+    if (typeof MediaRecorder === 'undefined') {
+      setError(
+        'MediaRecorder is not supported in your browser. Please update your browser or use a different one.'
+      );
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+
+      // Check if MediaRecorder supports the audio format
+      let mimeType = 'audio/webm';
+      if (!MediaRecorder.isTypeSupported('audio/webm')) {
+        if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          mimeType = 'audio/mp4';
+        } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
+          mimeType = 'audio/ogg';
+        }
+      }
+
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
 
@@ -49,7 +75,7 @@ export default function VoiceRecorder({
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        const blob = new Blob(chunksRef.current, { type: mimeType });
         setAudioBlob(blob);
         setAudioUrl(URL.createObjectURL(blob));
 
@@ -67,10 +93,27 @@ export default function VoiceRecorder({
         setRecordingTime((prev) => prev + 1);
       }, 1000);
     } catch (err) {
-      setError(
-        'Microphone access denied. Please allow microphone permissions and try again.'
-      );
       console.error('Error accessing microphone:', err);
+
+      if (err instanceof DOMException) {
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          setError(
+            'Microphone access denied. Please allow microphone permissions in your browser settings and refresh the page.'
+          );
+        } else if (err.name === 'NotFoundError') {
+          setError(
+            'No microphone found. Please connect a microphone and try again.'
+          );
+        } else {
+          setError(
+            'Unable to access microphone. Please check your device settings and try again.'
+          );
+        }
+      } else {
+        setError(
+          'An unexpected error occurred. Please refresh the page and try again.'
+        );
+      }
     }
   };
 

@@ -39,21 +39,27 @@ export async function POST(request: NextRequest) {
     // Generate first question using GPT-3.5
     const questionPrompt = getQuestionGenerationPrompt(jobRole, 1, []);
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
-      messages: [
-        {
-          role: 'system',
-          content: questionPrompt,
-        },
-      ],
-      temperature: 0.7,
-      max_tokens: 200,
-    });
+    let questionText = 'Tell me about your relevant experience for this role.';
 
-    const questionText =
-      completion.choices[0]?.message?.content?.trim() ||
-      'Tell me about your relevant experience for this role.';
+    try {
+      const completion = await openai.chat.completions.create({
+        model: 'gpt-3.5-turbo',
+        messages: [
+          {
+            role: 'system',
+            content: questionPrompt,
+          },
+        ],
+        temperature: 0.7,
+        max_tokens: 200,
+      });
+
+      questionText =
+        completion.choices[0]?.message?.content?.trim() || questionText;
+    } catch (aiError) {
+      console.error('OpenAI API error, using fallback question:', aiError);
+      // Continue with fallback question
+    }
 
     // Save first question to database
     const question = await prisma.question.create({
