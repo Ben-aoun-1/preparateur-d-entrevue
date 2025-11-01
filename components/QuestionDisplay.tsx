@@ -21,14 +21,27 @@ export default function QuestionDisplay({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hasGeneratedAudio = useRef(false);
 
   useEffect(() => {
+    // Prevent duplicate audio generation in React Strict Mode
+    if (hasGeneratedAudio.current) return;
+
     if (mode === 'voice' && question) {
+      hasGeneratedAudio.current = true;
       generateAudio();
     } else if (mode === 'text') {
       // In text mode, immediately ready
       onAudioReady?.();
     }
+
+    // Cleanup function
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
   }, [question, mode]);
 
   const generateAudio = async () => {

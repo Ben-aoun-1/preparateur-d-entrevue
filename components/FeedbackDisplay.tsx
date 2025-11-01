@@ -21,11 +21,24 @@ export default function FeedbackDisplay({
   const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hasGeneratedAudio = useRef(false);
 
   useEffect(() => {
+    // Prevent duplicate audio generation in React Strict Mode
+    if (hasGeneratedAudio.current) return;
+
     if (mode === 'voice') {
+      hasGeneratedAudio.current = true;
       generateFeedbackAudio();
     }
+
+    // Cleanup function
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
   }, [evaluation, mode]);
 
   const generateFeedbackAudio = async () => {
